@@ -40,7 +40,7 @@ class MainActivity : Activity() {
         val result = TextView(this).apply { textSize = 20f }
         root.addView(input)
         button("测试解析") {
-            result.text = Locator.describe(input.text.toString(), "CN") ?: "未知"
+            result.text = Locator.describe(input.text.toString(), "CN", this) ?: "未知"
         }
         root.addView(result)
         setContentView(root)
