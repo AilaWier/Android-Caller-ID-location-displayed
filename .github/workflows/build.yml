@@ -63,3 +63,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release upload latest CallLocation.apk --clobber || gh release create latest CallLocation.apk --title "latest" --notes "CallLocation APK with offline Chinese mobile attribution database."
+          # Keep the moving release tag aligned with the exact source commit used for this APK.
+          gh api --method PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/latest" -f sha="${GITHUB_SHA}" -F force=true || gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="refs/tags/latest" -f sha="${GITHUB_SHA}"
