@@ -20,6 +20,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Download offline China phone attribution database
+        run: |
+          set -euo pipefail
+          mkdir -p app/src/main/assets
+          DATA_REV="9777f23d9b78b751be030db6f477e5ebb375bea6"
+          curl --fail --location --retry 3 "https://raw.githubusercontent.com/hiwjd/phonedata/${DATA_REV}/phone.dat" -o app/src/main/assets/phone.dat
+          curl --fail --location --retry 3 "https://raw.githubusercontent.com/hiwjd/phonedata/${DATA_REV}/LICENSE" -o app/src/main/assets/PHONEDATA_LICENSE.txt
+          test "$(wc -c < app/src/main/assets/phone.dat)" -ge 4000000
+          echo "Offline database downloaded and size-checked."
       - name: Configure signing (optional)
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -53,4 +62,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload latest CallLocation.apk --clobber || gh release create latest CallLocation.apk --title "latest" --notes "Automatically built APK from the main branch."
+          gh release upload latest CallLocation.apk --clobber || gh release create latest CallLocation.apk --title "latest" --notes "CallLocation APK with offline Chinese mobile attribution database."
