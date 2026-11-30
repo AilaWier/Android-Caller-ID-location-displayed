@@ -10,8 +10,8 @@ android {
         applicationId = "com.example.calllocation"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
     signingConfigs {
         val ksPath = System.getenv("KEYSTORE_PATH")
@@ -37,7 +37,7 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 }
+
 dependencies {
     implementation("com.googlecode.libphonenumber:libphonenumber:9.0.33")
-    implementation("com.googlecode.libphonenumber:geocoder:3.33")
 }
