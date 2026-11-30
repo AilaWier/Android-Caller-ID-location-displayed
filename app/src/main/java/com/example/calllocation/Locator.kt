@@ -24,8 +24,21 @@ object Locator {
     @Volatile private var firstIndexOffset: Int = -1
 
     fun describe(raw: String, region: String, context: Context): String? {
+        val input = raw.trim()
+        if (input.isEmpty()) return null
+
+        // Incoming calls may provide national-format Chinese numbers without +86.
+        // Do not interpret an 11-digit mainland mobile number using the SIM's region.
+        val digits = input.filter(Char::isDigit)
+        val normalized = if (input.startsWith("00")) "+" + input.drop(2) else input
+        val parseRegion = when {
+            normalized.startsWith("+") -> region.uppercase(Locale.ROOT).ifBlank { "CN" }
+            digits.length == 11 && digits.startsWith("1") -> "CN"
+            else -> region.uppercase(Locale.ROOT).ifBlank { "CN" }
+        }
+
         val parsed = try {
-            phoneUtil.parse(raw.trim(), region.uppercase(Locale.ROOT).ifBlank { "CN" })
+            phoneUtil.parse(normalized, parseRegion)
         } catch (_: NumberParseException) {
             return null
         }
