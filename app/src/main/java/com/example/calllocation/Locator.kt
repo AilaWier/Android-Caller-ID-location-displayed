@@ -1,6 +1,7 @@
 package com.example.calllocation
 
 import android.content.Context
+import android.util.Log
 import com.google.i18n.phonenumbers.NumberParseException
 import com.google.i18n.phonenumbers.PhoneNumberUtil
 import java.io.IOException
@@ -15,6 +16,7 @@ import java.util.Locale
  * 8-byte header, NUL-terminated records, then 9-byte little-endian index entries.
  */
 object Locator {
+    private const val TAG = "CallLocationLocator"
     private const val ASSET_NAME = "phone.dat"
     private const val HEADER_SIZE = 8
     private const val INDEX_ENTRY_SIZE = 9
@@ -39,16 +41,22 @@ object Locator {
 
         val parsed = try {
             phoneUtil.parse(normalized, parseRegion)
-        } catch (_: NumberParseException) {
+        } catch (e: NumberParseException) {
+            Log.w(TAG, "Number parse failed: inputLength=${input.length}, digitCount=${digits.length}, explicitInternational=${normalized.startsWith("+")}, region=$parseRegion, error=${e.errorType}")
             return null
         }
 
         // The bundled database covers mainland Chinese mobile-number prefixes only.
-        if (parsed.countryCode != 86 || phoneUtil.getRegionCodeForNumber(parsed) != "CN") {
+        val parsedRegion = phoneUtil.getRegionCodeForNumber(parsed)
+        if (parsed.countryCode != 86 || parsedRegion != "CN") {
+            Log.i(TAG, "Unsupported number region: countryCode=${parsed.countryCode}, parsedRegion=$parsedRegion, inputLength=${input.length}, digitCount=${digits.length}")
             return null
         }
         val nationalNumber = phoneUtil.getNationalSignificantNumber(parsed)
-        if (nationalNumber.length != 11 || !nationalNumber.all(Char::isDigit)) return null
+        if (nationalNumber.length != 11 || !nationalNumber.all(Char::isDigit)) {
+            Log.w(TAG, "Unexpected Chinese national number shape: length=${nationalNumber.length}")
+            return null
+        }
         return lookup(nationalNumber, context)
     }
 
@@ -57,15 +65,21 @@ object Locator {
         database?.let { return it }
         return try {
             val bytes = context.assets.open(ASSET_NAME).use { it.readBytes() }
-            if (bytes.size < HEADER_SIZE || bytes.size <= readIntLE(bytes, 4)) return null
+            if (bytes.size < HEADER_SIZE || bytes.size <= readIntLE(bytes, 4)) {
+                Log.e(TAG, "Database header invalid: size=${bytes.size}")
+                return null
+            }
             firstIndexOffset = readIntLE(bytes, 4)
             if (firstIndexOffset < HEADER_SIZE || (bytes.size - firstIndexOffset) % INDEX_ENTRY_SIZE != 0) {
+                Log.e(TAG, "Database index invalid: size=${bytes.size}, indexOffset=$firstIndexOffset")
                 firstIndexOffset = -1
                 return null
             }
+            Log.i(TAG, "Database loaded: size=${bytes.size}, indexOffset=$firstIndexOffset")
             database = bytes
             bytes
-        } catch (_: IOException) {
+        } catch (e: IOException) {
+            Log.e(TAG, "Database asset could not be opened", e)
             null
         }
     }
@@ -105,6 +119,7 @@ object Locator {
                 }
             }
         }
+        Log.i(TAG, "No database entry matched a valid Chinese mobile prefix")
         return null
     }
 
